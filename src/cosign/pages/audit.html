@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>科室审计报告</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: #f5f7fa;
+      color: #333;
+      line-height: 1.6;
+    }
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    .header {
+      background: linear-gradient(135deg, #1890ff 0%, #0969da 100%);
+      color: white;
+      padding: 24px 32px;
+      border-radius: 8px;
+      margin-bottom: 24px;
+    }
+    .header h1 {
+      font-size: 24px;
+      font-weight: 600;
+    }
+    .header .subtitle {
+      font-size: 14px;
+      opacity: 0.9;
+      margin-top: 4px;
+    }
+    .card {
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      margin-bottom: 20px;
+      overflow: hidden;
+    }
+    .card-header {
+      padding: 16px 24px;
+      border-bottom: 1px solid #f0f0f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .card-header h2 {
+      font-size: 16px;
+      font-weight: 600;
+      color: #1a1a1a;
+    }
+    .card-body {
+      padding: 24px;
+    }
+    .dept-selector {
+      margin-bottom: 20px;
+    }
+    .dept-selector label {
+      font-size: 14px;
+      color: #666;
+      margin-right: 12px;
+    }
+    .dept-selector select {
+      padding: 8px 16px;
+      border: 1px solid #d9d9d9;
+      border-radius: 6px;
+      font-size: 14px;
+      min-width: 200px;
+    }
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: linear-gradient(135deg, #f6ffed 0%, #e6fffb 100%);
+      padding: 20px;
+      border-radius: 8px;
+      border: 1px solid #b7eb8f;
+    }
+    .stat-card.alert {
+      background: linear-gradient(135deg, #fff2e8 0%, #ffecd2 100%);
+      border-color: #ffbb96;
+    }
+    .stat-card.warning {
+      background: linear-gradient(135deg, #fff7e6 0%, #fffbe6 100%);
+      border-color: #ffe58f;
+    }
+    .stat-card.danger {
+      background: linear-gradient(135deg, #fff1f0 0%, #ffeded 100%);
+      border-color: #ffccc7;
+    }
+    .stat-card .stat-label {
+      font-size: 13px;
+      color: #666;
+      margin-bottom: 8px;
+    }
+    .stat-card .stat-value {
+      font-size: 28px;
+      font-weight: 700;
+      color: #52c41a;
+    }
+    .stat-card.alert .stat-value { color: #fa8c16; }
+    .stat-card.warning .stat-value { color: #d46b08; }
+    .stat-card.danger .stat-value { color: #f5222d; }
+    .stat-card .stat-desc {
+      font-size: 12px;
+      color: #999;
+      margin-top: 4px;
+    }
+    .btn {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-primary {
+      background: #1890ff;
+      color: white;
+    }
+    .btn-primary:hover {
+      background: #0969da;
+    }
+    .btn-secondary {
+      background: #f0f0f0;
+      color: #333;
+    }
+    .btn-secondary:hover {
+      background: #e0e0e0;
+    }
+    .btn-danger {
+      background: #ff4d4f;
+      color: white;
+    }
+    .btn-danger:hover {
+      background: #cf1322;
+    }
+    .expandable-row {
+      cursor: pointer;
+    }
+    .expandable-row:hover {
+      background: #f5f5f5;
+    }
+    .detail-panel {
+      display: none;
+      padding: 16px;
+      background: #fafafa;
+      border-top: 1px solid #f0f0f0;
+    }
+    .detail-panel.open {
+      display: block;
+    }
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+    }
+    .detail-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid #f0f0f0;
+    }
+    .detail-item:last-child {
+      border-bottom: none;
+    }
+    .detail-label {
+      color: #666;
+      font-size: 13px;
+    }
+    .detail-value {
+      font-weight: 500;
+      color: #333;
+    }
+    .qty-cell {
+      font-family: "SF Mono", "Menlo", monospace;
+      font-size: 13px;
+    }
+    .qty-positive { color: #52c41a; }
+    .qty-negative { color: #f5222d; }
+    .qty-zero { color: #999; }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .badge-diff-1 { background: #fff1f0; color: #f5222d; }
+    .badge-diff-2 { background: #fff7e6; color: #fa8c16; }
+    .badge-diff-3 { background: #ffe58f; color: #d46b08; }
+    .badge-diff-4 { background: #f6ffed; color: #52c41a; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      padding: 12px 16px;
+      text-align: left;
+      border-bottom: 1px solid #f0f0f0;
+    }
+    th {
+      background: #fafafa;
+      font-weight: 600;
+      font-size: 13px;
+      color: #666;
+    }
+    .back-link {
+      display: inline-block;
+      margin-bottom: 16px;
+      color: #1890ff;
+      text-decoration: none;
+      font-size: 14px;
+    }
+    .back-link:hover {
+      text-decoration: underline;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: #999;
+    }
+    .loading {
+      text-align: center;
+      padding: 40px;
+      color: #666;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <a href="index.html" class="back-link">&larr; 返回差异台账</a>
+
+    <div class="header">
+      <h1 id="page-title">科室审计报告</h1>
+      <div class="subtitle" id="page-subtitle">请选择科室查看审计报告</div>
+    </div>
+
+    <div class="card">
+      <div class="card-body">
+        <div class="dept-selector">
+          <label for="dept-select">选择科室：</label>
+          <select id="dept-select" onchange="loadDeptReport()">
+            <option value="">-- 请选择科室 --</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div id="report-content" style="display:none;">
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-label">总差异数</div>
+          <div class="stat-value" id="stat-total">0</div>
+          <div class="stat-desc">当前科室所有差异记录</div>
+        </div>
+        <div class="stat-card alert">
+          <div class="stat-label">领用未消耗</div>
+          <div class="stat-value" id="stat-unmapped">0</div>
+          <div class="stat-desc">his_qty &gt; hrp_qty 且 his_qty &gt; dept_qty</div>
+        </div>
+        <div class="stat-card warning">
+          <div class="stat-label">计费错误</div>
+          <div class="stat-value" id="stat-billing">0</div>
+          <div class="stat-desc">his_qty &gt; hrp_qty 且 his_qty ≈ dept_qty</div>
+        </div>
+        <div class="stat-card danger">
+          <div class="stat-label">盘点差异</div>
+          <div class="stat-value" id="stat-stocktake">0</div>
+          <div class="stat-desc">|his_qty - dept_qty| &gt; 阈值</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">退库未处理</div>
+          <div class="stat-value" id="stat-return">0</div>
+          <div class="stat-desc">his_qty &lt; hrp_qty</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>差异明细</h2>
+          <div>
+            <button class="btn btn-secondary" onclick="downloadPDF()">下载 PDF</button>
+            <button class="btn btn-primary" onclick="startCosign()">发起会签</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div id="detail-table-container">
+            <table id="detail-table">
+              <thead>
+                <tr>
+                  <th>展开</th>
+                  <th>月份</th>
+                  <th>物资编码</th>
+                  <th>物资名称</th>
+                  <th>HIS消耗</th>
+                  <th>HRP出库</th>
+                  <th>二级库实耗</th>
+                  <th>差异值</th>
+                  <th>差异分类</th>
+                </tr>
+              </thead>
+              <tbody id="detail-table-body">
+                <tr>
+                  <td colspan="9" class="loading">加载中...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CATEGORY_MAP = {
+      'UNMAPPED_CONSUME': { label: '领用未消耗', class: 'badge-diff-1' },
+      'BILLING_ERROR': { label: '计费错误', class: 'badge-diff-2' },
+      'STOCKTAKE_DIFF': { label: '盘点差异', class: 'badge-diff-3' },
+      'RETURN_UNPROCESSED': { label: '退库未处理', class: 'badge-diff-4' },
+      '正常': { label: '正常', class: 'badge-diff-4' }
+    };
+
+    let currentDept = '';
+    let diffData = [];
+    let cosignData = {};
+    let filteredData = [];
+
+    // 生成审计单 ID
+    function generateAuditId(deptId, period, itemCode, itemName, hisQty, hrpQty, deptQty) {
+      const key = deptId + '|' + period + '|' + itemCode;
+      let hash = 0;
+      for (let i = 0; i < key.length; i++) {
+        const char = key.charCodeAt(i);
+        hash = ((hash << 5) - hash) + char;
+        hash = hash & hash;
+      }
+      return 'AUDIT-' + Math.abs(hash).toString(36).toUpperCase();
+    }
+
+    // 为归因记录注入 audit_id
+    function injectAuditId(record) {
+      return {
+        ...record,
+        audit_id: generateAuditId(
+          record.dept_id,
+          record.period,
+          record.item_code,
+          record.item_name,
+          record.his_qty,
+          record.hrp_qty,
+          record.dept_qty
+        ),
+      };
+    }
+
+    function formatQty(val) {
+      if (val === null || val === undefined || val === '') return '-';
+      const num = parseFloat(val);
+      if (isNaN(num)) return '-';
+      return num.toFixed(2);
+    }
+
+    function getQtyClass(val) {
+      const num = parseFloat(val);
+      if (isNaN(num) || num === 0) return 'qty-zero';
+      return num > 0 ? 'qty-positive' : 'qty-negative';
+    }
+
+    async function loadDiffData() {
+      try {
+        const response = await fetch('/output/attribution_result.json');
+        if (!response.ok) throw new Error('数据文件不存在');
+        const data = await response.json();
+        const rawRecords = data.records || data.results || data;
+        diffData = rawRecords.map(injectAuditId);
+        updateDeptSelector();
+      } catch (err) {
+        console.error('加载差异数据失败:', err);
+      }
+    }
+
+    async function loadCosignData() {
+      try {
+        const response = await fetch('/cosign');
+        if (response.ok) {
+          const data = await response.json();
+          cosignData = {};
+          (data.records || []).forEach(r => {
+            cosignData[r.audit_id] = r;
+          });
+        }
+      } catch (err) {
+        console.warn('加载会签数据失败:', err);
+      }
+    }
+
+    function updateDeptSelector() {
+      const depts = new Set();
+      diffData.forEach(item => {
+        if (item.dept_id) depts.add(item.dept_id);
+      });
+
+      const select = document.getElementById('dept-select');
+      Array.from(depts).sort().forEach(dept => {
+        const opt = document.createElement('option');
+        opt.value = dept;
+        opt.textContent = dept;
+        select.appendChild(opt);
+      });
+    }
+
+    function loadDeptReport() {
+      currentDept = document.getElementById('dept-select').value;
+      if (!currentDept) {
+        document.getElementById('report-content').style.display = 'none';
+        return;
+      }
+
+      filteredData = diffData.filter(item => item.dept_id === currentDept);
+
+      document.getElementById('report-content').style.display = 'block';
+      document.getElementById('page-title').textContent = `科室审计报告 - ${currentDept}`;
+      document.getElementById('page-subtitle').textContent = `生成时间: ${new Date().toLocaleString('zh-CN')}`;
+
+      updateStats();
+      renderDetailTable();
+    }
+
+    function updateStats() {
+      document.getElementById('stat-total').textContent = filteredData.length;
+
+      let unmapped = 0, billing = 0, stocktake = 0, returnUnprocessed = 0;
+
+      filteredData.forEach(item => {
+        const cat = item.diff_category;
+        if (cat === '领用未消耗' || cat === 'UNMAPPED_CONSUME') unmapped++;
+        else if (cat === '计费错误' || cat === 'BILLING_ERROR') billing++;
+        else if (cat === '盘点差异' || cat === 'STOCKTAKE_DIFF') stocktake++;
+        else if (cat === '退库未处理' || cat === 'RETURN_UNPROCESSED') returnUnprocessed++;
+      });
+
+      document.getElementById('stat-unmapped').textContent = unmapped;
+      document.getElementById('stat-billing').textContent = billing;
+      document.getElementById('stat-stocktake').textContent = stocktake;
+      document.getElementById('stat-return').textContent = returnUnprocessed;
+    }
+
+    function renderDetailTable() {
+      const tbody = document.getElementById('detail-table-body');
+
+      if (filteredData.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" class="empty-state">暂无数据</td></tr>';
+        return;
+      }
+
+      let html = '';
+      filteredData.forEach((item, idx) => {
+        const diff = item.diff !== undefined ? item.diff : (item.his_qty - item.hrp_qty);
+        const diffClass = getQtyClass(diff);
+        const categoryInfo = CATEGORY_MAP[item.diff_category] || { label: item.diff_category || '未分类', class: 'badge-diff-4' };
+        const cosignRecord = cosignData[item.audit_id];
+
+        html += `<tr class="expandable-row" onclick="toggleDetail(${idx})">
+          <td><span id="expand-icon-${idx}">▶</span></td>
+          <td>${item.period || '-'}</td>
+          <td>${item.item_code || '-'}</td>
+          <td>${item.item_name || '-'}</td>
+          <td class="qty-cell">${formatQty(item.his_qty)}</td>
+          <td class="qty-cell">${formatQty(item.hrp_qty)}</td>
+          <td class="qty-cell">${formatQty(item.dept_qty)}</td>
+          <td class="qty-cell ${diffClass}">${formatQty(diff)}</td>
+          <td><span class="badge ${categoryInfo.class}">${categoryInfo.label}</span></td>
+        </tr>
+        <tr>
+          <td colspan="9" style="padding:0;">
+            <div class="detail-panel" id="detail-${idx}">
+              <div class="detail-grid">
+                <div>
+                  <div class="detail-item"><span class="detail-label">科室编码</span><span class="detail-value">${item.dept_id || '-'}</span></div>
+                  <div class="detail-item"><span class="detail-label">月份</span><span class="detail-value">${item.period || '-'}</span></div>
+                  <div class="detail-item"><span class="detail-label">物资编码</span><span class="detail-value">${item.item_code || '-'}</span></div>
+                  <div class="detail-item"><span class="detail-label">物资名称</span><span class="detail-value">${item.item_name || '-'}</span></div>
+                </div>
+                <div>
+                  <div class="detail-item"><span class="detail-label">HIS消耗</span><span class="detail-value">${formatQty(item.his_qty)}</span></div>
+                  <div class="detail-item"><span class="detail-label">HRP出库</span><span class="detail-value">${formatQty(item.hrp_qty)}</span></div>
+                  <div class="detail-item"><span class="detail-label">二级库实耗</span><span class="detail-value">${formatQty(item.dept_qty)}</span></div>
+                  <div class="detail-item"><span class="detail-label">差异值</span><span class="detail-value qty-cell ${diffClass}">${formatQty(diff)}</span></div>
+                </div>
+                <div>
+                  <div class="detail-item"><span class="detail-label">HIS-HRP差异</span><span class="detail-value qty-cell">${formatQty(item.his_hrp_diff)}</span></div>
+                  <div class="detail-item"><span class="detail-label">HIS-DEPT差异</span><span class="detail-value qty-cell">${formatQty(item.his_dept_diff)}</span></div>
+                  <div class="detail-item"><span class="detail-label">HRP-DEPT差异</span><span class="detail-value qty-cell">${formatQty(item.hrp_dept_diff)}</span></div>
+                  <div class="detail-item"><span class="detail-label">差异分类</span><span class="detail-value"><span class="badge ${categoryInfo.class}">${categoryInfo.label}</span></span></div>
+                </div>
+                <div>
+                  <div class="detail-item" style="flex-direction:column;align-items:flex-start;">
+                    <span class="detail-label">归因说明</span>
+                    <span class="detail-value" style="margin-top:4px;">${item.category_reason || '无'}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </td>
+        </tr>`;
+      });
+
+      tbody.innerHTML = html;
+    }
+
+    function toggleDetail(idx) {
+      const panel = document.getElementById(`detail-${idx}`);
+      const icon = document.getElementById(`expand-icon-${idx}`);
+      if (panel.classList.contains('open')) {
+        panel.classList.remove('open');
+        icon.textContent = '▶';
+      } else {
+        panel.classList.add('open');
+        icon.textContent = '▼';
+      }
+    }
+
+    function downloadPDF() {
+      alert('PDF下载功能开发中...\n将调用 Go PDF 生成模块');
+    }
+
+    function startCosign() {
+      if (filteredData.length === 0) {
+        alert('无差异记录可发起会签');
+        return;
+      }
+      const firstItem = filteredData[0];
+      window.location.href = `cosign.html?audit_id=${encodeURIComponent(firstItem.audit_id || firstItem.dept_id + '_' + firstItem.period)}`;
+    }
+
+    async function init() {
+      await loadCosignData();
+      await loadDiffData();
+    }
+
+    init();
+  </script>
+</body>
+</html>

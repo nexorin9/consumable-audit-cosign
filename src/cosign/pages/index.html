@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>耗材消耗审计与会签管理</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: #f5f7fa;
+      color: #333;
+      line-height: 1.6;
+    }
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    .header {
+      background: linear-gradient(135deg, #1890ff 0%, #0969da 100%);
+      color: white;
+      padding: 24px 32px;
+      border-radius: 8px;
+      margin-bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .header h1 {
+      font-size: 24px;
+      font-weight: 600;
+    }
+    .header .subtitle {
+      font-size: 14px;
+      opacity: 0.9;
+      margin-top: 4px;
+    }
+    .card {
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      margin-bottom: 20px;
+      overflow: hidden;
+    }
+    .card-header {
+      padding: 16px 24px;
+      border-bottom: 1px solid #f0f0f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .card-header h2 {
+      font-size: 16px;
+      font-weight: 600;
+      color: #1a1a1a;
+    }
+    .card-body {
+      padding: 24px;
+    }
+    .filter-row {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .filter-group label {
+      font-size: 13px;
+      color: #666;
+      font-weight: 500;
+    }
+    .filter-group select,
+    .filter-group input {
+      padding: 8px 12px;
+      border: 1px solid #d9d9d9;
+      border-radius: 6px;
+      font-size: 14px;
+      min-width: 160px;
+    }
+    .filter-group select:focus,
+    .filter-group input:focus {
+      outline: none;
+      border-color: #1890ff;
+      box-shadow: 0 0 0 2px rgba(24,144,255,0.2);
+    }
+    .btn {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-primary {
+      background: #1890ff;
+      color: white;
+    }
+    .btn-primary:hover {
+      background: #0969da;
+    }
+    .btn-secondary {
+      background: #f0f0f0;
+      color: #333;
+    }
+    .btn-secondary:hover {
+      background: #e0e0e0;
+    }
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .stat-card {
+      background: linear-gradient(135deg, #f6ffed 0%, #e6fffb 100%);
+      padding: 20px;
+      border-radius: 8px;
+      border: 1px solid #b7eb8f;
+    }
+    .stat-card.alert {
+      background: linear-gradient(135deg, #fff2e8 0%, #ffecd2 100%);
+      border-color: #ffbb96;
+    }
+    .stat-card .stat-label {
+      font-size: 13px;
+      color: #666;
+      margin-bottom: 8px;
+    }
+    .stat-card .stat-value {
+      font-size: 28px;
+      font-weight: 700;
+      color: #52c41a;
+    }
+    .stat-card.alert .stat-value {
+      color: #fa8c16;
+    }
+    .stat-card .stat-desc {
+      font-size: 12px;
+      color: #999;
+      margin-top: 4px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      padding: 12px 16px;
+      text-align: left;
+      border-bottom: 1px solid #f0f0f0;
+    }
+    th {
+      background: #fafafa;
+      font-weight: 600;
+      font-size: 13px;
+      color: #666;
+      position: sticky;
+      top: 0;
+    }
+    tr:hover {
+      background: #f5f5f5;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .badge-pending {
+      background: #e6f7ff;
+      color: #1890ff;
+    }
+    .badge-dept-confirmed {
+      background: #f6ffed;
+      color: #52c41a;
+    }
+    .badge-insurance {
+      background: #fff0f0;
+      color: #f5222d;
+    }
+    .badge-finance {
+      background: #f9f0ff;
+      color: #722ed1;
+    }
+    .badge-rejected {
+      background: #fff2e8;
+      color: #fa8c16;
+    }
+    .badge-diff-1 {
+      background: #fff1f0;
+      color: #f5222d;
+    }
+    .badge-diff-2 {
+      background: #fff7e6;
+      color: #fa8c16;
+    }
+    .badge-diff-3 {
+      background: #ffe58f;
+      color: #d46b08;
+    }
+    .badge-diff-4 {
+      background: #f6ffed;
+      color: #52c41a;
+    }
+    .qty-cell {
+      font-family: "SF Mono", "Menlo", monospace;
+      font-size: 13px;
+    }
+    .qty-positive {
+      color: #52c41a;
+    }
+    .qty-negative {
+      color: #f5222d;
+    }
+    .qty-zero {
+      color: #999;
+    }
+    .action-btn {
+      padding: 4px 12px;
+      font-size: 13px;
+      border-radius: 4px;
+      border: 1px solid #d9d9d9;
+      background: white;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .action-btn:hover {
+      color: #1890ff;
+      border-color: #1890ff;
+    }
+    .pagination {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid #f0f0f0;
+    }
+    .pagination-info {
+      font-size: 14px;
+      color: #666;
+    }
+    .pagination-controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .pagination-controls button {
+      padding: 6px 12px;
+      border: 1px solid #d9d9d9;
+      background: white;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .pagination-controls button:hover:not(:disabled) {
+      color: #1890ff;
+      border-color: #1890ff;
+    }
+    .pagination-controls button:disabled {
+      color: #d9d9d9;
+      cursor: not-allowed;
+    }
+    .pagination-controls span {
+      padding: 0 12px;
+      font-size: 14px;
+      color: #666;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: #999;
+    }
+    .empty-state .icon {
+      font-size: 48px;
+      margin-bottom: 16px;
+    }
+    .refresh-hint {
+      font-size: 12px;
+      color: #999;
+      text-align: right;
+      margin-bottom: 8px;
+    }
+    .loading {
+      text-align: center;
+      padding: 40px;
+      color: #666;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <h1>耗材消耗审计与会签管理</h1>
+        <div class="subtitle">三向数据归因 · 多角色会签流转</div>
+      </div>
+      <div>
+        <button class="btn btn-secondary" onclick="refreshData()">刷新数据</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2>筛选条件</h2>
+      </div>
+      <div class="card-body">
+        <div class="filter-row">
+          <div class="filter-group">
+            <label>科室</label>
+            <select id="filter-dept">
+              <option value="">全部科室</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label>月份</label>
+            <select id="filter-period">
+              <option value="">全部月份</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label>会签状态</label>
+            <select id="filter-status">
+              <option value="">全部状态</option>
+              <option value="PENDING">待提交</option>
+              <option value="DEPT_CONFIRMED">科室已确认</option>
+              <option value="INSURANCE_COSIGNED">医保已会签</option>
+              <option value="FINANCE_REVIEWED">财务已复核</option>
+              <option value="REJECTED">已拒绝</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label>差异分类</label>
+            <select id="filter-category">
+              <option value="">全部分类</option>
+              <option value="UNMAPPED_CONSUME">领用未消耗</option>
+              <option value="BILLING_ERROR">计费错误</option>
+              <option value="STOCKTAKE_DIFF">盘点差异</option>
+              <option value="RETURN_UNPROCESSED">退库未处理</option>
+            </select>
+          </div>
+          <div class="filter-group" style="justify-content: flex-end;">
+            <label>&nbsp;</label>
+            <button class="btn btn-primary" onclick="applyFilters()">应用筛选</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">差异总条数</div>
+        <div class="stat-value" id="stat-total">0</div>
+        <div class="stat-desc">当前筛选条件下</div>
+      </div>
+      <div class="stat-card alert">
+        <div class="stat-label">待会签数</div>
+        <div class="stat-value" id="stat-pending">0</div>
+        <div class="stat-desc">需要科室确认</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">领用未消耗</div>
+        <div class="stat-value" id="stat-category-1">0</div>
+        <div class="stat-desc">his_qty &gt; hrp_qty 且 his_qty &gt; dept_qty</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">计费错误</div>
+        <div class="stat-value" id="stat-category-2">0</div>
+        <div class="stat-desc">his_qty &gt; hrp_qty 且 his_qty ≈ dept_qty</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2>差异台账</h2>
+        <div>
+          <button class="btn btn-secondary" onclick="exportCSV()">导出 CSV</button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="refresh-hint" id="refresh-hint">数据来源：Go 归因引擎输出</div>
+        <div id="table-container">
+          <table id="diff-table">
+            <thead>
+              <tr>
+                <th>序号</th>
+                <th>科室编码</th>
+                <th>月份</th>
+                <th>物资编码</th>
+                <th>物资名称</th>
+                <th>HIS 消耗</th>
+                <th>HRP 出库</th>
+                <th>二级库实耗</th>
+                <th>差异值</th>
+                <th>差异分类</th>
+                <th>会签状态</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="diff-table-body">
+              <tr>
+                <td colspan="12" class="loading">加载中...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pagination">
+          <div class="pagination-info" id="pagination-info">共 0 条记录</div>
+          <div class="pagination-controls">
+            <button id="btn-prev" onclick="prevPage()" disabled>上一页</button>
+            <span id="page-info">第 1 / 1 页</span>
+            <button id="btn-next" onclick="nextPage()" disabled>下一页</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 状态配置
+    const STATUS_MAP = {
+      'PENDING': { label: '待提交', class: 'badge-pending' },
+      'DEPT_CONFIRMED': { label: '科室已确认', class: 'badge-dept-confirmed' },
+      'INSURANCE_COSIGNED': { label: '医保已会签', class: 'badge-insurance' },
+      'FINANCE_REVIEWED': { label: '财务已复核', class: 'badge-finance' },
+      'REJECTED': { label: '已拒绝', class: 'badge-rejected' },
+      'APPEAL_SUBMITTED': { label: '申诉中', class: 'badge-rejected' }
+    };
+
+    const CATEGORY_MAP = {
+      'UNMAPPED_CONSUME': { label: '领用未消耗', class: 'badge-diff-1' },
+      'BILLING_ERROR': { label: '计费错误', class: 'badge-diff-2' },
+      'STOCKTAKE_DIFF': { label: '盘点差异', class: 'badge-diff-3' },
+      'RETURN_UNPROCESSED': { label: '退库未处理', class: 'badge-diff-4' }
+    };
+
+    // 分页配置
+    const PAGE_SIZE = 20;
+    let currentPage = 1;
+    let totalRecords = 0;
+    let filteredData = [];
+
+    // 数据源
+    let diffData = [];
+    let cosignData = {};
+
+    // 轮询配置
+    let pollIntervalId = null;
+    const POLL_INTERVAL_MS = 30000; // 30 秒轮询一次
+
+    // 试点科室配置
+    let pilotDepts = [];
+    let pilotModeEnabled = true;
+
+    // 生成审计单 ID（基于组合键，保证同一记录每次生成相同 ID）
+    function generateAuditId(deptId, period, itemCode, itemName, hisQty, hrpQty, deptQty) {
+      const key = deptId + '|' + period + '|' + itemCode;
+      let hash = 0;
+      for (let i = 0; i < key.length; i++) {
+        const char = key.charCodeAt(i);
+        hash = ((hash << 5) - hash) + char;
+        hash = hash & hash;
+      }
+      return 'AUDIT-' + Math.abs(hash).toString(36).toUpperCase();
+    }
+
+    // 为归因记录注入 audit_id
+    function injectAuditId(record) {
+      return {
+        ...record,
+        audit_id: generateAuditId(
+          record.dept_id,
+          record.period,
+          record.item_code,
+          record.item_name,
+          record.his_qty,
+          record.hrp_qty,
+          record.dept_qty
+        ),
+      };
+    }
+
+    // 工具函数：格式化数字显示
+    function formatQty(val) {
+      if (val === null || val === undefined || val === '') return '-';
+      const num = parseFloat(val);
+      if (isNaN(num)) return '-';
+      return num.toFixed(2);
+    }
+
+    // 工具函数：获取差异值样式
+    function getQtyClass(val) {
+      const num = parseFloat(val);
+      if (isNaN(num) || num === 0) return 'qty-zero';
+      return num > 0 ? 'qty-positive' : 'qty-negative';
+    }
+
+    // 工具函数：获取URL参数
+    function getUrlParam(param) {
+      const urlParams = new URLSearchParams(window.location.search);
+      return urlParams.get(param);
+    }
+
+    // 加载差异数据
+    async function loadDiffData() {
+      try {
+        const response = await fetch('/output/attribution_result.json');
+        if (!response.ok) {
+          throw new Error('数据文件不存在或无法访问');
+        }
+        const data = await response.json();
+        const rawRecords = data.records || data.results || data;
+        diffData = rawRecords.map(injectAuditId);
+        updateFilters();
+        applyFilters();
+      } catch (err) {
+        console.error('加载差异数据失败:', err);
+        document.getElementById('diff-table-body').innerHTML =
+          '<tr><td colspan="12" class="empty-state"><div class="icon">📂</div><div>请先运行 Go 归因引擎生成数据</div><div style="font-size:12px;margin-top:8px;">go run src/main.go --his-csv data/his_consume_sample.csv --hrp-csv data/hrp_out_sample.csv --dept-csv data/dept_stock_sample.csv --mapper-csv data/mapper_sample.csv --output-json output/attribution_result.json</div></div></td></tr>';
+      }
+    }
+
+    // 加载会签数据
+    async function loadCosignData() {
+      try {
+        const response = await fetch('/cosign');
+        if (response.ok) {
+          const data = await response.json();
+          cosignData = {};
+          (data.records || []).forEach(r => {
+            cosignData[r.audit_id] = r;
+          });
+        }
+      } catch (err) {
+        console.warn('加载会签数据失败:', err);
+      }
+    }
+
+    // 加载试点模式配置
+    async function loadPilotStatus() {
+      try {
+        const response = await fetch('/cosign/pilot-status');
+        if (response.ok) {
+          const data = await response.json();
+          pilotModeEnabled = data.pilot_mode_enabled;
+          pilotDepts = data.pilot_dept_ids || [];
+        }
+      } catch (err) {
+        console.warn('加载试点配置失败:', err);
+        pilotModeEnabled = true;
+        pilotDepts = [];
+      }
+    }
+
+    // 检查科室是否可以发起会签
+    function canStartCosign(deptId) {
+      if (!pilotModeEnabled || pilotDepts.length === 0) {
+        return true; // 未启用试点模式，所有科室都可以
+      }
+      return pilotDepts.includes(deptId);
+    }
+
+    // 更新筛选器选项
+    function updateFilters() {
+      const depts = new Set();
+      const periods = new Set();
+
+      diffData.forEach(item => {
+        if (item.dept_id) depts.add(item.dept_id);
+        if (item.period) periods.add(item.period);
+      });
+
+      const deptSelect = document.getElementById('filter-dept');
+      const periodSelect = document.getElementById('filter-period');
+
+      deptSelect.innerHTML = '<option value="">全部科室</option>';
+      periodSelect.innerHTML = '<option value="">全部月份</option>';
+
+      Array.from(depts).sort().forEach(dept => {
+        deptSelect.innerHTML += `<option value="${dept}">${dept}</option>`;
+      });
+      Array.from(periods).sort().reverse().forEach(period => {
+        periodSelect.innerHTML += `<option value="${period}">${period}</option>`;
+      });
+    }
+
+    // 应用筛选
+    function applyFilters() {
+      const deptFilter = document.getElementById('filter-dept').value;
+      const periodFilter = document.getElementById('filter-period').value;
+      const statusFilter = document.getElementById('filter-status').value;
+      const categoryFilter = document.getElementById('filter-category').value;
+
+      filteredData = diffData.filter(item => {
+        if (deptFilter && item.dept_id !== deptFilter) return false;
+        if (periodFilter && item.period !== periodFilter) return false;
+        if (categoryFilter && item.diff_category !== categoryFilter) return false;
+        if (statusFilter) {
+          const cosignRecord = cosignData[item.audit_id];
+          if (!cosignRecord) {
+            if (statusFilter !== 'PENDING') return false;
+          } else if (cosignRecord.current_state !== statusFilter) return false;
+        }
+        return true;
+      });
+
+      totalRecords = filteredData.length;
+      currentPage = 1;
+      updateStats();
+      renderTable();
+    }
+
+    // 更新统计信息
+    function updateStats() {
+      document.getElementById('stat-total').textContent = totalRecords;
+
+      let pendingCount = 0;
+      let category1Count = 0;
+      let category2Count = 0;
+
+      filteredData.forEach(item => {
+        const cosignRecord = cosignData[item.audit_id];
+        if (!cosignRecord || cosignRecord.current_state === 'PENDING') {
+          pendingCount++;
+        }
+        if (item.diff_category === 'UNMAPPED_CONSUME') category1Count++;
+        if (item.diff_category === 'BILLING_ERROR') category2Count++;
+      });
+
+      document.getElementById('stat-pending').textContent = pendingCount;
+      document.getElementById('stat-category-1').textContent = category1Count;
+      document.getElementById('stat-category-2').textContent = category2Count;
+    }
+
+    // 渲染表格
+    function renderTable() {
+      const tbody = document.getElementById('diff-table-body');
+      const startIndex = (currentPage - 1) * PAGE_SIZE;
+      const endIndex = startIndex + PAGE_SIZE;
+      const pageData = filteredData.slice(startIndex, endIndex);
+
+      if (pageData.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="12" class="empty-state"><div class="icon">📋</div><div>暂无数据</div></td></tr>';
+        updatePagination();
+        return;
+      }
+
+      let html = '';
+      pageData.forEach((item, idx) => {
+        const globalIdx = startIndex + idx + 1;
+        const cosignRecord = cosignData[item.audit_id];
+        const status = cosignRecord ? cosignRecord.current_state : 'PENDING';
+        const statusInfo = STATUS_MAP[status] || { label: '未知', class: 'badge-pending' };
+        const categoryInfo = CATEGORY_MAP[item.diff_category] || { label: item.diff_category || '未分类', class: 'badge-diff-4' };
+        const diff = item.diff !== undefined ? item.diff : (item.his_qty - item.hrp_qty);
+        const diffClass = getQtyClass(diff);
+
+        html += `<tr>
+          <td>${globalIdx}</td>
+          <td>${item.dept_id || '-'}</td>
+          <td>${item.period || '-'}</td>
+          <td>${item.item_code || '-'}</td>
+          <td>${item.item_name || '-'}</td>
+          <td class="qty-cell">${formatQty(item.his_qty)}</td>
+          <td class="qty-cell">${formatQty(item.hrp_qty)}</td>
+          <td class="qty-cell">${formatQty(item.dept_qty)}</td>
+          <td class="qty-cell ${diffClass}">${formatQty(diff)}</td>
+          <td><span class="badge ${categoryInfo.class}">${categoryInfo.label}</span></td>
+          <td><span class="badge ${statusInfo.class}">${statusInfo.label}</span></td>
+          <td>
+            <button class="action-btn" onclick="startCosign('${item.audit_id}', '${item.dept_id}')">${canStartCosign(item.dept_id) ? '发起会签' : '非试点'}</button>
+          </td>
+        </tr>`;
+      });
+
+      tbody.innerHTML = html;
+      updatePagination();
+    }
+
+    // 更新分页控件
+    function updatePagination() {
+      const totalPages = Math.ceil(totalRecords / PAGE_SIZE) || 1;
+      document.getElementById('pagination-info').textContent = `共 ${totalRecords} 条记录`;
+      document.getElementById('page-info').textContent = `第 ${currentPage} / ${totalPages} 页`;
+      document.getElementById('btn-prev').disabled = currentPage <= 1;
+      document.getElementById('btn-next').disabled = currentPage >= totalPages;
+    }
+
+    // 上一页
+    function prevPage() {
+      if (currentPage > 1) {
+        currentPage--;
+        renderTable();
+      }
+    }
+
+    // 下一页
+    function nextPage() {
+      const totalPages = Math.ceil(totalRecords / PAGE_SIZE) || 1;
+      if (currentPage < totalPages) {
+        currentPage++;
+        renderTable();
+      }
+    }
+
+    // 发起会签
+    function startCosign(auditId, deptId) {
+      // 试点模式检查
+      if (!canStartCosign(deptId)) {
+        alert('该科室未启用会签流程（试点模式）\n仅试点科室可以发起会签');
+        return;
+      }
+      window.location.href = `cosign.html?audit_id=${encodeURIComponent(auditId)}`;
+    }
+
+    // 刷新数据（手动 + 停止轮询）
+    async function refreshData() {
+      if (pollIntervalId !== null) {
+        clearInterval(pollIntervalId);
+        pollIntervalId = null;
+      }
+      await loadCosignData();
+      await loadDiffData();
+      // 重新启动轮询
+      pollIntervalId = setInterval(async () => {
+        await loadCosignData();
+        await loadDiffData();
+      }, POLL_INTERVAL_MS);
+    }
+
+    // 导出 CSV
+    function exportCSV() {
+      if (filteredData.length === 0) {
+        alert('无数据可导出');
+        return;
+      }
+
+      const headers = ['序号', '科室编码', '月份', '物资编码', '物资名称', 'HIS消耗', 'HRP出库', '二级库实耗', '差异值', '差异分类', '会签状态'];
+      let csvContent = '\uFEFF'; // UTF-8 BOM
+      csvContent += headers.join(',') + '\n';
+
+      filteredData.forEach((item, idx) => {
+        const cosignRecord = cosignData[item.audit_id];
+        const status = cosignRecord ? cosignRecord.current_state : 'PENDING';
+        const statusLabel = STATUS_MAP[status]?.label || status;
+        const categoryLabel = CATEGORY_MAP[item.diff_category]?.label || item.diff_category || '';
+        const diff = item.diff !== undefined ? item.diff : (item.his_qty - item.hrp_qty);
+
+        const row = [
+          idx + 1,
+          item.dept_id || '',
+          item.period || '',
+          item.item_code || '',
+          item.item_name || '',
+          item.his_qty || '',
+          item.hrp_qty || '',
+          item.dept_qty || '',
+          diff,
+          categoryLabel,
+          statusLabel
+        ];
+        csvContent += row.join(',') + '\n';
+      });
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `差异台账_${new Date().toISOString().slice(0,10)}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // 页面初始化（启动轮询）
+    async function init() {
+      await Promise.all([loadCosignData(), loadPilotStatus(), loadDiffData()]);
+      // 启动定期轮询刷新
+      pollIntervalId = setInterval(async () => {
+        await Promise.all([loadCosignData(), loadPilotStatus(), loadDiffData()]);
+      }, POLL_INTERVAL_MS);
+    }
+
+    init();
+  </script>
+</body>
+</html>

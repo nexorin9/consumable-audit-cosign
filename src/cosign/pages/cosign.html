@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>会签确认</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: #f5f7fa;
+      color: #333;
+      line-height: 1.6;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    .header {
+      background: linear-gradient(135deg, #1890ff 0%, #0969da 100%);
+      color: white;
+      padding: 24px 32px;
+      border-radius: 8px;
+      margin-bottom: 24px;
+    }
+    .header h1 {
+      font-size: 24px;
+      font-weight: 600;
+    }
+    .header .subtitle {
+      font-size: 14px;
+      opacity: 0.9;
+      margin-top: 4px;
+    }
+    .card {
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      margin-bottom: 20px;
+      overflow: hidden;
+    }
+    .card-header {
+      padding: 16px 24px;
+      border-bottom: 1px solid #f0f0f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .card-header h2 {
+      font-size: 16px;
+      font-weight: 600;
+      color: #1a1a1a;
+    }
+    .card-body {
+      padding: 24px;
+    }
+    .back-link {
+      display: inline-block;
+      margin-bottom: 16px;
+      color: #1890ff;
+      text-decoration: none;
+      font-size: 14px;
+    }
+    .back-link:hover {
+      text-decoration: underline;
+    }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .summary-item {
+      background: #f8f9fa;
+      padding: 16px;
+      border-radius: 6px;
+      border-left: 4px solid #1890ff;
+    }
+    .summary-item .label {
+      font-size: 13px;
+      color: #666;
+      margin-bottom: 4px;
+    }
+    .summary-item .value {
+      font-size: 20px;
+      font-weight: 600;
+      color: #333;
+    }
+    .status-badge {
+      display: inline-block;
+      padding: 6px 16px;
+      border-radius: 4px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .status-pending { background: #e6f7ff; color: #1890ff; }
+    .status-dept-confirmed { background: #f6ffed; color: #52c41a; }
+    .status-insurance { background: #fff0f0; color: #f5222d; }
+    .status-finance { background: #f9f0ff; color: #722ed1; }
+    .status-rejected { background: #fff2e8; color: #fa8c16; }
+    .status-appeal { background: #fff7e6; color: #d46b08; }
+    .diff-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 20px;
+    }
+    .diff-table th, .diff-table td {
+      padding: 12px 16px;
+      text-align: left;
+      border-bottom: 1px solid #f0f0f0;
+    }
+    .diff-table th {
+      background: #fafafa;
+      font-weight: 600;
+      font-size: 13px;
+      color: #666;
+    }
+    .diff-table tr:hover {
+      background: #f5f5f5;
+    }
+    .qty-cell {
+      font-family: "SF Mono", "Menlo", monospace;
+      font-size: 13px;
+    }
+    .qty-positive { color: #52c41a; }
+    .qty-negative { color: #f5222d; }
+    .qty-zero { color: #999; }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .badge-diff-1 { background: #fff1f0; color: #f5222d; }
+    .badge-diff-2 { background: #fff7e6; color: #fa8c16; }
+    .badge-diff-3 { background: #ffe58f; color: #d46b08; }
+    .badge-diff-4 { background: #f6ffed; color: #52c41a; }
+    .explanation-textarea {
+      width: 100%;
+      min-height: 60px;
+      padding: 10px 12px;
+      border: 1px solid #d9d9d9;
+      border-radius: 6px;
+      font-size: 14px;
+      font-family: inherit;
+      resize: vertical;
+    }
+    .explanation-textarea:focus {
+      outline: none;
+      border-color: #1890ff;
+      box-shadow: 0 0 0 2px rgba(24,144,255,0.2);
+    }
+    .btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-primary {
+      background: #52c41a;
+      color: white;
+    }
+    .btn-primary:hover {
+      background: #389e0d;
+    }
+    .btn-danger {
+      background: #ff4d4f;
+      color: white;
+    }
+    .btn-danger:hover {
+      background: #cf1322;
+    }
+    .btn-secondary {
+      background: #f0f0f0;
+      color: #333;
+    }
+    .btn-secondary:hover {
+      background: #e0e0e0;
+    }
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .action-buttons {
+      display: flex;
+      gap: 12px;
+      margin-top: 24px;
+      padding-top: 20px;
+      border-top: 1px solid #f0f0f0;
+    }
+    .reject-form {
+      background: #fff2e8;
+      padding: 20px;
+      border-radius: 8px;
+      margin-top: 16px;
+      display: none;
+    }
+    .reject-form.open {
+      display: block;
+    }
+    .reject-form label {
+      display: block;
+      font-size: 14px;
+      font-weight: 500;
+      margin-bottom: 8px;
+      color: #d46b08;
+    }
+    .reject-form textarea {
+      width: 100%;
+      min-height: 80px;
+      padding: 10px;
+      border: 1px solid #ffbb96;
+      border-radius: 6px;
+      font-size: 14px;
+      font-family: inherit;
+      resize: vertical;
+    }
+    .reject-form textarea:focus {
+      outline: none;
+      border-color: #ff4d4f;
+      box-shadow: 0 0 0 2px rgba(255,77,79,0.2);
+    }
+    .reject-actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .history-timeline {
+      margin-top: 20px;
+    }
+    .history-item {
+      display: flex;
+      gap: 16px;
+      padding: 12px 0;
+      border-bottom: 1px dashed #f0f0f0;
+    }
+    .history-item:last-child {
+      border-bottom: none;
+    }
+    .history-time {
+      font-size: 13px;
+      color: #999;
+      min-width: 140px;
+    }
+    .history-content {
+      flex: 1;
+    }
+    .history-action {
+      font-weight: 500;
+      color: #333;
+    }
+    .history-actor {
+      font-size: 12px;
+      color: #666;
+      margin-top: 2px;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 40px;
+      color: #999;
+    }
+    .loading {
+      text-align: center;
+      padding: 40px;
+      color: #666;
+    }
+    .message {
+      padding: 12px 16px;
+      border-radius: 6px;
+      margin-bottom: 16px;
+      font-size: 14px;
+    }
+    .message-success {
+      background: #f6ffed;
+      border: 1px solid #b7eb8f;
+      color: #52c41a;
+    }
+    .message-error {
+      background: #fff2e8;
+      border: 1px solid #ffbb96;
+      color: #fa8c16;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <a href="index.html" class="back-link">&larr; 返回差异台账</a>
+
+    <div class="header">
+      <h1>会签确认</h1>
+      <div class="subtitle" id="page-subtitle">请稍候...</div>
+    </div>
+
+    <div id="message-area"></div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2>审计报告摘要</h2>
+        <span class="status-badge" id="status-badge">加载中...</span>
+      </div>
+      <div class="card-body">
+        <div class="summary-grid" id="summary-grid">
+          <div class="summary-item">
+            <div class="label">会签单号</div>
+            <div class="value" id="summary-audit-id">-</div>
+          </div>
+          <div class="summary-item">
+            <div class="label">科室</div>
+            <div class="value" id="summary-dept">-</div>
+          </div>
+          <div class="summary-item">
+            <div class="label">月份</div>
+            <div class="value" id="summary-period">-</div>
+          </div>
+          <div class="summary-item">
+            <div class="label">差异总数</div>
+            <div class="value" id="summary-total">-</div>
+          </div>
+          <div class="summary-item">
+            <div class="label">当前状态</div>
+            <div class="value" id="summary-state">-</div>
+          </div>
+          <div class="summary-item">
+            <div class="label">创建时间</div>
+            <div class="value" id="summary-created">-</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2>差异说明</h2>
+        <span id="diff-count-hint">共 0 条差异</span>
+      </div>
+      <div class="card-body">
+        <div id="diff-list">
+          <div class="loading">加载中...</div>
+        </div>
+
+        <div id="action-section" style="display:none;">
+          <div class="action-buttons">
+            <button class="btn btn-primary" id="btn-approve" onclick="submitApprove()">
+              同意会签
+            </button>
+            <button class="btn btn-danger" id="btn-reject" onclick="showRejectForm()">
+              拒绝会签
+            </button>
+          </div>
+
+          <div class="reject-form" id="reject-form">
+            <label>请填写拒绝原因（必填）：</label>
+            <textarea id="reject-reason" placeholder="请输入拒绝会签的原因..."></textarea>
+            <div class="reject-actions">
+              <button class="btn btn-danger" id="btn-confirm-reject" onclick="submitReject()">确认拒绝</button>
+              <button class="btn btn-secondary" onclick="hideRejectForm()">取消</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2>会签历史</h2>
+      </div>
+      <div class="card-body">
+        <div class="history-timeline" id="history-timeline">
+          <div class="empty-state">暂无会签历史</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STATUS_MAP = {
+      'PENDING': { label: '待提交', class: 'status-pending' },
+      'DEPT_CONFIRMED': { label: '科室已确认', class: 'status-dept-confirmed' },
+      'INSURANCE_COSIGNED': { label: '医保已会签', class: 'status-insurance' },
+      'FINANCE_REVIEWED': { label: '财务已复核', class: 'status-finance' },
+      'REJECTED': { label: '已拒绝', class: 'status-rejected' },
+      'APPEAL_SUBMITTED': { label: '申诉中', class: 'status-appeal' }
+    };
+
+    const CATEGORY_MAP = {
+      'UNMAPPED_CONSUME': { label: '领用未消耗', class: 'badge-diff-1' },
+      'BILLING_ERROR': { label: '计费错误', class: 'badge-diff-2' },
+      'STOCKTAKE_DIFF': { label: '盘点差异', class: 'badge-diff-3' },
+      'RETURN_UNPROCESSED': { label: '退库未处理', class: 'badge-diff-4' }
+    };
+
+    let auditId = '';
+    let cosignRecord = null;
+    let diffData = [];
+    let explanations = {};
+
+    // 生成审计单 ID
+    function generateAuditId(deptId, period, itemCode, itemName, hisQty, hrpQty, deptQty) {
+      const key = deptId + '|' + period + '|' + itemCode;
+      let hash = 0;
+      for (let i = 0; i < key.length; i++) {
+        const char = key.charCodeAt(i);
+        hash = ((hash << 5) - hash) + char;
+        hash = hash & hash;
+      }
+      return 'AUDIT-' + Math.abs(hash).toString(36).toUpperCase();
+    }
+
+    // 为归因记录注入 audit_id
+    function injectAuditId(record) {
+      return {
+        ...record,
+        audit_id: generateAuditId(
+          record.dept_id,
+          record.period,
+          record.item_code,
+          record.item_name,
+          record.his_qty,
+          record.hrp_qty,
+          record.dept_qty
+        ),
+      };
+    }
+
+    function getUrlParam(param) {
+      const urlParams = new URLSearchParams(window.location.search);
+      return urlParams.get(param);
+    }
+
+    function formatDateTime(timestamp) {
+      if (!timestamp) return '-';
+      const d = new Date(timestamp);
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}`;
+    }
+
+    function formatQty(val) {
+      if (val === null || val === undefined || val === '') return '-';
+      const num = parseFloat(val);
+      if (isNaN(num)) return '-';
+      return num.toFixed(2);
+    }
+
+    function getQtyClass(val) {
+      const num = parseFloat(val);
+      if (isNaN(num) || num === 0) return 'qty-zero';
+      return num > 0 ? 'qty-positive' : 'qty-negative';
+    }
+
+    function showMessage(text, type) {
+      const area = document.getElementById('message-area');
+      area.innerHTML = `<div class="message message-${type}">${text}</div>`;
+      setTimeout(() => { area.innerHTML = ''; }, 5000);
+    }
+
+    function showRejectForm() {
+      document.getElementById('reject-form').classList.add('open');
+      document.getElementById('btn-reject').disabled = true;
+    }
+
+    function hideRejectForm() {
+      document.getElementById('reject-form').classList.remove('open');
+      document.getElementById('btn-reject').disabled = false;
+      document.getElementById('reject-reason').value = '';
+    }
+
+    async function loadDiffData() {
+      try {
+        const response = await fetch('/output/attribution_result.json');
+        if (!response.ok) throw new Error('数据文件不存在');
+        const data = await response.json();
+        const rawRecords = data.records || data.results || data;
+        return rawRecords.map(injectAuditId);
+      } catch (err) {
+        console.error('加载差异数据失败:', err);
+        return [];
+      }
+    }
+
+    async function loadCosignData() {
+      try {
+        const response = await fetch(`/cosign/${auditId}`);
+        if (response.ok) {
+          return await response.json();
+        }
+        return null;
+      } catch (err) {
+        console.warn('加载会签数据失败:', err);
+        return null;
+      }
+    }
+
+    async function loadCosignHistory() {
+      try {
+        const response = await fetch(`/cosign/${auditId}/history`);
+        if (response.ok) {
+          return await response.json();
+        }
+        return null;
+      } catch (err) {
+        console.warn('加载会签历史失败:', err);
+        return null;
+      }
+    }
+
+    async function loadData() {
+      auditId = getUrlParam('audit_id');
+      if (!auditId) {
+        document.getElementById('diff-list').innerHTML = '<div class="empty-state">缺少 audit_id 参数</div>';
+        return;
+      }
+
+      document.getElementById('page-subtitle').textContent = `会签单号: ${auditId}`;
+
+      const [cosign, historyData, diffs] = await Promise.all([
+        loadCosignData(),
+        loadCosignHistory(),
+        loadDiffData()
+      ]);
+
+      cosignRecord = cosign;
+      diffData = diffs.filter(d => d.audit_id === auditId);
+
+      updateSummary();
+      renderDiffList();
+      renderHistory(historyData);
+      updateActionButtons();
+    }
+
+    function updateSummary() {
+      if (!cosignRecord) {
+        document.getElementById('summary-audit-id').textContent = auditId;
+        return;
+      }
+
+      document.getElementById('summary-audit-id').textContent = cosignRecord.audit_id;
+      document.getElementById('summary-state').textContent = STATUS_MAP[cosignRecord.current_state]?.label || cosignRecord.current_state;
+      document.getElementById('summary-created').textContent = formatDateTime(cosignRecord.created_at);
+
+      const statusInfo = STATUS_MAP[cosignRecord.current_state] || { label: '未知', class: 'status-pending' };
+      const badge = document.getElementById('status-badge');
+      badge.textContent = statusInfo.label;
+      badge.className = `status-badge ${statusInfo.class}`;
+
+      if (diffData.length > 0) {
+        const firstItem = diffData[0];
+        document.getElementById('summary-dept').textContent = firstItem.dept_id || '-';
+        document.getElementById('summary-period').textContent = firstItem.period || '-';
+      }
+      document.getElementById('summary-total').textContent = diffData.length;
+    }
+
+    function renderDiffList() {
+      const container = document.getElementById('diff-list');
+      document.getElementById('diff-count-hint').textContent = `共 ${diffData.length} 条差异`;
+
+      if (diffData.length === 0) {
+        container.innerHTML = '<div class="empty-state">无差异记录</div>';
+        return;
+      }
+
+      let html = `
+        <table class="diff-table">
+          <thead>
+            <tr>
+              <th>月份</th>
+              <th>物资编码</th>
+              <th>物资名称</th>
+              <th>HIS消耗</th>
+              <th>HRP出库</th>
+              <th>二级库实耗</th>
+              <th>差异值</th>
+              <th>差异分类</th>
+              <th>差异说明</th>
+            </tr>
+          </thead>
+          <tbody>
+      `;
+
+      diffData.forEach((item, idx) => {
+        const diff = item.diff !== undefined ? item.diff : (item.his_qty - item.hrp_qty);
+        const diffClass = getQtyClass(diff);
+        const categoryInfo = CATEGORY_MAP[item.diff_category] || { label: item.diff_category || '未分类', class: 'badge-diff-4' };
+
+        html += `
+          <tr>
+            <td>${item.period || '-'}</td>
+            <td>${item.item_code || '-'}</td>
+            <td>${item.item_name || '-'}</td>
+            <td class="qty-cell">${formatQty(item.his_qty)}</td>
+            <td class="qty-cell">${formatQty(item.hrp_qty)}</td>
+            <td class="qty-cell">${formatQty(item.dept_qty)}</td>
+            <td class="qty-cell ${diffClass}">${formatQty(diff)}</td>
+            <td><span class="badge ${categoryInfo.class}">${categoryInfo.label}</span></td>
+            <td>
+              <textarea
+                class="explanation-textarea"
+                id="explanation-${idx}"
+                placeholder="请填写差异说明..."
+                ${item.dept_explanation ? 'disabled' : ''}
+              >${item.dept_explanation || ''}</textarea>
+            </td>
+          </tr>
+        `;
+      });
+
+      html += '</tbody></table>';
+      container.innerHTML = html;
+    }
+
+    function renderHistory(historyData) {
+      const container = document.getElementById('history-timeline');
+
+      if (!historyData || !historyData.history || historyData.history.length === 0) {
+        container.innerHTML = '<div class="empty-state">暂无会签历史</div>';
+        return;
+      }
+
+      const actionLabels = {
+        'DEPT_CONFIRM': '科室确认',
+        'INSURANCE_COSIGN': '医保会签',
+        'FINANCE_REVIEW': '财务复核',
+        'DEPT_REJECT': '科室拒绝',
+        'INSURANCE_REJECT': '医保拒绝',
+        'FINANCE_REJECT': '财务拒绝',
+        'SUBMIT_APPEAL': '提交申诉'
+      };
+
+      const actorLabels = {
+        'DEPT': '科室',
+        'INSURANCE': '医保',
+        'FINANCE': '财务',
+        'SYSTEM': '系统'
+      };
+
+      let html = '';
+      historyData.history.forEach(h => {
+        const label = actionLabels[h.action] || h.action;
+        const actor = actorLabels[h.actor] || h.actor;
+        const time = formatDateTime(h.nextState === 'DEPT_CONFIRMED' ? historyData.updated_at : historyData.created_at);
+
+        html += `
+          <div class="history-item">
+            <div class="history-time">${time}</div>
+            <div class="history-content">
+              <div class="history-action">${label}</div>
+              <div class="history-actor">操作人：${actor} | ${h.currentState} → ${h.nextState}</div>
+            </div>
+          </div>
+        `;
+      });
+
+      container.innerHTML = html;
+    }
+
+    function updateActionButtons() {
+      const actionSection = document.getElementById('action-section');
+      const btnApprove = document.getElementById('btn-approve');
+      const btnReject = document.getElementById('btn-reject');
+
+      if (!cosignRecord) {
+        actionSection.style.display = 'none';
+        return;
+      }
+
+      const state = cosignRecord.current_state;
+      if (state === 'PENDING') {
+        actionSection.style.display = 'block';
+        btnApprove.disabled = false;
+        btnReject.disabled = false;
+      } else {
+        actionSection.style.display = 'block';
+        btnApprove.disabled = true;
+        btnReject.disabled = true;
+      }
+    }
+
+    async function submitApprove() {
+      if (!confirm('确认同意会签？')) return;
+
+      try {
+        const response = await fetch(`/cosign/${auditId}/transition`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'DEPT_CONFIRM', actor: 'DEPT' })
+        });
+
+        if (response.ok) {
+          showMessage('会签已确认，等待医保会签', 'success');
+          setTimeout(() => { window.location.reload(); }, 1500);
+        } else {
+          const err = await response.json();
+          showMessage(`操作失败: ${err.error || '未知错误'}`, 'error');
+        }
+      } catch (err) {
+        showMessage(`操作失败: ${err.message}`, 'error');
+      }
+    }
+
+    async function submitReject() {
+      const reason = document.getElementById('reject-reason').value.trim();
+      if (!reason) {
+        showMessage('请填写拒绝原因', 'error');
+        return;
+      }
+
+      try {
+        const response = await fetch(`/cosign/${auditId}/transition`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'DEPT_REJECT', actor: 'DEPT' })
+        });
+
+        if (response.ok) {
+          showMessage('已拒绝会签', 'success');
+          hideRejectForm();
+          setTimeout(() => { window.location.reload(); }, 1500);
+        } else {
+          const err = await response.json();
+          showMessage(`操作失败: ${err.error || '未知错误'}`, 'error');
+        }
+      } catch (err) {
+        showMessage(`操作失败: ${err.message}`, 'error');
+      }
+    }
+
+    loadData();
+  </script>
+</body>
+</html>
